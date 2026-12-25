@@ -1080,6 +1080,7 @@
         var gArea=(paneWf/1000)*(gBoundH/1000)*gnP*d.railSides;
         var gRateF=(state.glassThick==='10mm')?RATE.glassM10:RATE.glassM8;
         add('Glass balustrade ('+gArea.toFixed(2)+' m² · '+(gnP*d.railSides)+' panes, rake cut, '+state.glassThick+' '+state.glassFix+')', '', gArea*gRateF*(d.pitch>0?RATE.glassRake:1));
+        if(state.glassFix==='clamped'){ var fncl=gnP*d.railSides*4; add('Glass clamps ('+(state.clampFinish==='black'?'Black Nickel':'Brushed Nickel')+')', fncl+'', fncl*RATE.clamp); }
       } else {
         if(state.spindleType==='wooden'){
           var spUnit=pick((RATE.spindle.wooden[state.spindleStyle]||RATE.spindle.wooden.square), state.spindleFinish);
@@ -1109,8 +1110,8 @@
       var lf=state.railFinish, multiL=state.landing.list.length>1;
       state.landing.list.forEach(function(L,li){
         var pre=multiL?('Landing '+(li+1)+' '):'Landing ';
-        var lTot=0,lSp=0,lga=0;
-        L.segments.forEach(function(s){ var len=Math.max(0,s.len||0); lTot+=len; lSp+=Math.max(1,Math.round(len/110)-1); var lav=Math.max(0,len-190), lnp=lav>0?Math.ceil(lav/GLASS.maxPane):0, lgw=Math.max(0,lav-(lnp>0?(lnp-1)*GLASS.gap:0)); lga+=(lgw/1000)*((state.glassFix==='embedded'?862:802)/1000); });
+        var lTot=0,lSp=0,lga=0,lnpTot=0;
+        L.segments.forEach(function(s){ var len=Math.max(0,s.len||0); lTot+=len; lSp+=Math.max(1,Math.round(len/110)-1); var lav=Math.max(0,len-190), lnp=lav>0?Math.ceil(lav/GLASS.maxPane):0, lgw=Math.max(0,lav-(lnp>0?(lnp-1)*GLASS.gap:0)); lga+=(lgw/1000)*((state.glassFix==='embedded'?862:802)/1000); lnpTot+=lnp; });
         var lm=lTot/1000;
         if(!glassOnly){
           add(pre+'handrail ('+lm.toFixed(1)+'m)', '', lm*pick(RATE.handrailM,lf));
@@ -1118,6 +1119,7 @@
         }
         if(state.spindleType==='glass'){
           add(pre+'glass ('+lga.toFixed(2)+' m², '+state.glassThick+')', '', lga*((state.glassThick==='10mm')?RATE.glassM10:RATE.glassM8));
+          if(state.glassFix==='clamped' && lnpTot>0){ add(pre+'glass clamps ('+(state.clampFinish==='black'?'Black Nickel':'Brushed Nickel')+')', (lnpTot*4)+'', lnpTot*4*RATE.clamp); }
         } else if(!glassOnly){
           var lspU;
           if(state.spindleType==='wooden'){ lspU=pick((RATE.spindle.wooden[state.spindleStyle]||RATE.spindle.wooden.square), state.spindleFinish); }
