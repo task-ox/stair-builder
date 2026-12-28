@@ -536,7 +536,7 @@
       wooden:{ square:{pine:2.97,primed:2.97,oak:9.43,oaklac:13.17,black:15.86},
                chamfered:{pine:5.33,primed:5.33,oak:10.37,oaklac:12.93,black:18.00},
                twist:{pine:7.85,primed:7.85,oak:18.12,oaklac:20.30,black:24.36} },
-      metal:{ straight:5.16, square:9.11, round:9.11, wavy:6.50, bishop:7.11 },
+      metal:{ straight:5.16, square:9.11, round:7.11, wavy:6.50, bishop:7.11 },
       glass:{ clear:0 } },
     newel:{pine:30.91,primed:30.91,oak:58.80,oaklac:70.35,black:84.00},
     cap:{ flat:{pine:3.89,primed:3.89,oak:3.15,oaklac:4.20,black:9.00},
@@ -1060,11 +1060,60 @@
     var c=makeCap(mat); c.position.set(x, baseY+height, z); stair.add(c);
   }
 
+  // ---------- Shopify cart mapping ----------
+  var CATALOG=null; // {handle:[{id,title,price,options:[...]}]} supplied by the host Shopify page
+  function finfo(fin){
+    if(fin==='oak') return {bucket:'oak', fopt:'Unfinished'};
+    if(fin==='oaklac') return {bucket:'oak', fopt:'Lacquered'};
+    if(fin==='black') return {bucket:'black', fopt:'Black Lacquered'};
+    return {bucket:'primed', fopt:null};
+  }
+  var SHOP={
+    handrail:{primed:'white-primed-hdr-handrail', oak:'contemporary-handrail', black:'black-oak-contemporary-handrail'},
+    baserail:{primed:'white-primed-hdr-baserail', oak:'contemporary-baserail', black:'black-oak-contemporary-baserail'},
+    spindle:{
+      square:{primed:'white-primed-square-spindle', oak:'oak-square-spindle', black:'black-oak-square-spindle'},
+      chamfered:{primed:'white-primed-stop-chamfered-spindle', oak:'oak-stop-chamfered-spindle', black:'black-oak-stop-chamfered-spindle'},
+      twist:{primed:'white-primed-twist-spindle', oak:'oak-sleek-spindle', black:'black-oak-sleek-twist-spindle'}
+    },
+    metal:{straight:'square-bar-spindle', square:'square-metal-spindle', round:'copy-of-round-metal-spindle', wavy:'wavy-metal-spindle', bishop:'copy-of-round-metal-spindle'},
+    newel:{primed:'white-primed-square-newel-post', oak:'oak-square-newel-post', black:'black-oak-square-newel-post'},
+    cap:{
+      flat:{primed:'white-primed-flat-cap', oak:'oak-flat-half-cap', black:'black-oak-flat-cap'},
+      pyramid:{primed:'white-primed-pyramid-cap', oak:'pyramid-cap', black:'black-oak-pyramid-cap'}
+    },
+    cladding:{oak:'oak-veneer-cladding', black:'black-oak-veneer-cladding'},
+    glass:'glass-balustrade-panel',
+    clamp:{chrome:'brushed-nickel-glass-clamp', black:'black-nickel-glass-clamp'}
+  };
+  function cnorm(s){ return (''+s).toLowerCase().replace(/\s+/g,' ').trim(); }
+  function resolveVar(handle, want){
+    if(!CATALOG || !CATALOG[handle] || !CATALOG[handle].length) return null;
+    var vs=CATALOG[handle];
+    if(!want || !want.length) return {id:vs[0].id, price:vs[0].price};
+    var wn=want.map(cnorm);
+    for(var i=0;i<vs.length;i++){ var ov=(vs[i].options||[]).map(cnorm), ok=true;
+      for(var k=0;k<wn.length;k++){ if(ov.indexOf(wn[k])<0){ ok=false; break; } }
+      if(ok) return {id:vs[i].id, price:vs[i].price};
+    }
+    return null;
+  }
+  function railStyle(){ if(state.spindleType==='glass') return state.glassFix==='embedded'?'10mm Groove for Glass':'Ungrooved'; return '41mm Groove for Spindles'; }
+  function railBOM(which, fin, stk, qty){ var fi=finfo(fin); var sl=stk; if(fi.bucket==='primed' && sl<1.8) sl=1.8; var w=[sl.toFixed(1)+'M', railStyle()]; if(fi.fopt) w.push(fi.fopt); return {handle:SHOP[which][fi.bucket], want:w, quantity:qty}; }
+  function woodSpBOM(style, fin, qty){ var fi=finfo(fin); var h=(SHOP.spindle[style]||SHOP.spindle.square)[fi.bucket]; var w=(fi.bucket==='primed')?[]:[fi.fopt]; return {handle:h, want:w, quantity:qty}; }
+  function metalBOM(style, qty){ return {handle:SHOP.metal[style]||SHOP.metal.wavy, want:[], quantity:qty}; }
+  function newelBOM(fin, qty){ var fi=finfo(fin); var w=(fi.bucket==='primed')?['1500L']:['90mm','1500L',fi.fopt]; return {handle:SHOP.newel[fi.bucket], want:w, quantity:Math.max(1,Math.round(qty))}; }
+  function capBOM(capType, fin, qty){ var fi=finfo(fin); var h=SHOP.cap[capType][fi.bucket]; var w; if(fi.bucket==='primed') w=[]; else if(fi.bucket==='oak') w=[fi.fopt]; else w=(capType==='flat')?['90mm','Black Lacquered']:['Black Lacquered']; return {handle:h, want:w, quantity:Math.max(1,Math.round(qty))}; }
+  function cladBOM(fin, width, qty){ var fi=finfo(fin); var h=(fi.bucket==='black')?SHOP.cladding.black:SHOP.cladding.oak; var fopt=(fi.bucket==='black')?'Black Lacquered':(fin==='oaklac'?'Lacquered':'Unfinished'); return {handle:h, want:['3.0M', width+'mm', fopt], quantity:qty}; }
+  function glassBOM(areaM2, rakeMult, props){ return {handle:SHOP.glass, want:[state.glassThick], quantity:Math.max(1,Math.round(areaM2*(rakeMult||1)*100)), properties:props}; }
+  function clampBOM(qty){ return {handle:(state.clampFinish==='black')?SHOP.clamp.black:SHOP.clamp.chrome, want:[], quantity:qty}; }
+  function cartItems(){ var p=priceParts(), items=[], missing=[]; p.lines.forEach(function(l){ if(!l.bom) return; var b=l.bom; if(b._id){ var it={id:b._id, quantity:b.quantity}; if(b.properties) it.properties=b.properties; items.push(it); } else { missing.push(b.handle); } }); return {items:items, missing:missing}; }
+
   // ---------- pricing ----------
   function priceParts(){
     var d=compute(), lines=[], glassOnly=(state.order==='glass');
     function pick(tbl,fin){ return tbl[fin]!=null?tbl[fin]:tbl.pine; }
-    function add(name,qty,inc){ lines.push({name:name,qty:qty,amt:inc/1.2}); } // store net; the display adds VAT back
+    function add(name,qty,inc,bom){ var amt=inc; if(bom && CATALOG){ var r=resolveVar(bom.handle,bom.want); if(r){ amt=r.price*(bom.quantity||1); bom._id=r.id; bom._price=r.price; } else { bom._unresolved=true; } } lines.push({name:name,qty:qty,amt:amt/1.2,bom:bom||null}); } // net; display adds VAT; a mapped line uses the live Shopify price
     if(state.includeFlight==='yes'){
       add('Flight strings (pair)', '', pick(RATE.stringPair,state.finish));
       var tr=d.goingTreads*pick(RATE.tread,state.stepsFinish)+(state.risers==='yes'?d.risers*pick(RATE.riser,state.stepsFinish):0);
@@ -1075,8 +1124,8 @@
     if(d.railSides>0){
       var stk=stockLen(d.rakeLen/1000), nLen=(d.railSides>1?' (2 lengths)':'');
       if(!glassOnly){
-        add('Handrail '+stk+'m'+nLen, '', stk*d.railSides*pick(RATE.handrailM,state.railFinish));
-        add('Baserail '+stk+'m'+nLen, '', stk*d.railSides*pick(RATE.baserailM,state.railFinish));
+        add('Handrail '+stk+'m'+nLen, '', stk*d.railSides*pick(RATE.handrailM,state.railFinish), railBOM('handrail',state.railFinish,stk,d.railSides));
+        add('Baserail '+stk+'m'+nLen, '', stk*d.railSides*pick(RATE.baserailM,state.railFinish), railBOM('baserail',state.railFinish,stk,d.railSides));
       }
       if(state.spindleType==='glass'){
         // SC method: panes capped at GLASS.maxPane horizontal, 50mm gap at every join and both ends; raked glass priced on the taller bounding height, x1.25
@@ -1087,33 +1136,33 @@
         var gBoundH=gFlatH+paneWf*Math.tan(d.pitch*Math.PI/180);  // taller bounding height of the rake-cut pane
         var gArea=(paneWf/1000)*(gBoundH/1000)*gnP*d.railSides;
         var gRateF=(state.glassThick==='10mm')?RATE.glassM10:RATE.glassM8;
-        add('Glass balustrade ('+gArea.toFixed(2)+' m² · '+(gnP*d.railSides)+' panes, rake cut, '+state.glassThick+' '+state.glassFix+')', '', gArea*gRateF*(d.pitch>0?RATE.glassRake:1));
-        if(state.glassFix==='clamped'){ var fncl=gnP*d.railSides*4; add('Glass clamps ('+(state.clampFinish==='black'?'Black Nickel':'Brushed Nickel')+')', fncl+'', fncl*RATE.clamp); }
+        add('Glass balustrade ('+gArea.toFixed(2)+' m² · '+(gnP*d.railSides)+' panes, rake cut, '+state.glassThick+' '+state.glassFix+')', '', gArea*gRateF*(d.pitch>0?RATE.glassRake:1), glassBOM(gArea,(d.pitch>0?RATE.glassRake:1),{Thickness:state.glassThick, Fixing:state.glassFix, Panes:(gnP*d.railSides)+'', 'Pane size':Math.round(paneWf)+'mm x '+Math.round(gBoundH)+'mm (rake cut)'}));
+        if(state.glassFix==='clamped'){ var fncl=gnP*d.railSides*4; add('Glass clamps ('+(state.clampFinish==='black'?'Black Nickel':'Brushed Nickel')+')', fncl+'', fncl*RATE.clamp, clampBOM(fncl)); }
       } else {
         if(state.spindleType==='wooden'){
           var spUnit=pick((RATE.spindle.wooden[state.spindleStyle]||RATE.spindle.wooden.square), state.spindleFinish);
-          add('Spindles ('+spStyleLabel()+', '+FINISH[state.spindleFinish].label+')', d.spindles+'', d.spindles*spUnit);
+          add('Spindles ('+spStyleLabel()+', '+FINISH[state.spindleFinish].label+')', d.spindles+'', d.spindles*spUnit, woodSpBOM(state.spindleStyle,state.spindleFinish,d.spindles));
         } else {
           var mt=RATE.spindle.metal, u1=mt[state.spindleStyle]!=null?mt[state.spindleStyle]:6.5;
           if(state.spindleStyle2 && state.spindleStyle2!=='none'){
             var u2=mt[state.spindleStyle2]!=null?mt[state.spindleStyle2]:6.5;
             var n1=Math.ceil(d.spindlesPerSide/2)*d.railSides, n2=Math.floor(d.spindlesPerSide/2)*d.railSides;
-            add('Spindles ('+styleLabelFor('metal',state.spindleStyle)+')', n1+'', n1*u1);
-            add('Spindles ('+styleLabelFor('metal',state.spindleStyle2)+')', n2+'', n2*u2);
+            add('Spindles ('+styleLabelFor('metal',state.spindleStyle)+')', n1+'', n1*u1, metalBOM(state.spindleStyle,n1));
+            add('Spindles ('+styleLabelFor('metal',state.spindleStyle2)+')', n2+'', n2*u2, metalBOM(state.spindleStyle2,n2));
           } else {
-            add('Spindles ('+spStyleLabel()+')', d.spindles+'', d.spindles*u1);
+            add('Spindles ('+spStyleLabel()+')', d.spindles+'', d.spindles*u1, metalBOM(state.spindleStyle,d.spindles));
           }
         }
       }
       if(!glassOnly){
-        add('Newel posts', d.newels+'', d.newels*pick(RATE.newel,state.railFinish));
-        add('Newel caps ('+CAP[state.cap]+')', d.newels+'', d.newels*pick(RATE.cap[state.cap],state.railFinish));
+        add('Newel posts', d.newels+'', d.newels*pick(RATE.newel,state.railFinish), newelBOM(state.railFinish,d.newels));
+        add('Newel caps ('+CAP[state.cap]+')', d.newels+'', d.newels*pick(RATE.cap[state.cap],state.railFinish), capBOM(state.cap,state.railFinish,d.newels));
       }
     }
     if(!glassOnly && state.cladding && state.cladding!=='none'){
       var pieces=state.cladding==='all'?3:1;
       var cw=state.claddingWidth||'300'; var clTbl=RATE.cladLen[state.claddingFinish]||RATE.cladLen.oak; var clRate=clTbl[cw]||clTbl['300']; var clPer=Math.max(1,Math.ceil(d.slopeLen/3000)); var clQty=pieces*clPer;
-      add('String cladding ('+cw+'mm '+FINISH[state.claddingFinish].label+', 3.0M lengths)', clQty+'', clQty*clRate);
+      add('String cladding ('+cw+'mm '+FINISH[state.claddingFinish].label+', 3.0M lengths)', clQty+'', clQty*clRate, cladBOM(state.claddingFinish,cw,clQty));
     }
     if(state.landing.on && state.landing.list.length){
       var lf=state.railFinish, multiL=state.landing.list.length>1;
@@ -1123,23 +1172,23 @@
         L.segments.forEach(function(s){ var len=Math.max(0,s.len||0); lTot+=len; lSp+=Math.max(1,Math.round(len/110)-1); var lav=Math.max(0,len-190), lnp=lav>0?Math.ceil(lav/GLASS.maxPane):0, lgw=Math.max(0,lav-(lnp>0?(lnp-1)*GLASS.gap:0)); lga+=(lgw/1000)*((state.glassFix==='embedded'?862:802)/1000); lnpTot+=lnp; });
         var lm=lTot/1000;
         if(!glassOnly){
-          add(pre+'handrail ('+lm.toFixed(1)+'m)', '', lm*pick(RATE.handrailM,lf));
-          add(pre+'baserail ('+lm.toFixed(1)+'m)', '', lm*pick(RATE.baserailM,lf));
+          add(pre+'handrail ('+stockLen(lm).toFixed(1)+'m)', '', lm*pick(RATE.handrailM,lf), railBOM('handrail',lf,stockLen(lm),1));
+          add(pre+'baserail ('+stockLen(lm).toFixed(1)+'m)', '', lm*pick(RATE.baserailM,lf), railBOM('baserail',lf,stockLen(lm),1));
         }
         if(state.spindleType==='glass'){
-          add(pre+'glass ('+lga.toFixed(2)+' m², '+state.glassThick+')', '', lga*((state.glassThick==='10mm')?RATE.glassM10:RATE.glassM8));
-          if(state.glassFix==='clamped' && lnpTot>0){ add(pre+'glass clamps ('+(state.clampFinish==='black'?'Black Nickel':'Brushed Nickel')+')', (lnpTot*4)+'', lnpTot*4*RATE.clamp); }
+          add(pre+'glass ('+lga.toFixed(2)+' m², '+state.glassThick+')', '', lga*((state.glassThick==='10mm')?RATE.glassM10:RATE.glassM8), glassBOM(lga,1,{Thickness:state.glassThick, Fixing:state.glassFix, 'Pane area':lga.toFixed(2)+' m2', Location:'landing'}));
+          if(state.glassFix==='clamped' && lnpTot>0){ add(pre+'glass clamps ('+(state.clampFinish==='black'?'Black Nickel':'Brushed Nickel')+')', (lnpTot*4)+'', lnpTot*4*RATE.clamp, clampBOM(lnpTot*4)); }
         } else if(!glassOnly){
           var lspU;
           if(state.spindleType==='wooden'){ lspU=pick((RATE.spindle.wooden[state.spindleStyle]||RATE.spindle.wooden.square), state.spindleFinish); }
           else { var mtl=RATE.spindle.metal, lu1=mtl[state.spindleStyle]||6.5;
             if(state.spindleStyle2 && state.spindleStyle2!=='none'){ var lu2=mtl[state.spindleStyle2]||6.5; lspU=(lu1+lu2)/2; } else { lspU=lu1; } }
-          add(pre+'spindles ('+lSp+')', lSp+'', lSp*lspU);
+          add(pre+'spindles ('+lSp+')', lSp+'', lSp*lspU, (state.spindleType==='wooden'?woodSpBOM(state.spindleStyle,state.spindleFinish,lSp):metalBOM(state.spindleStyle,lSp)));
         }
         var nSeg=L.segments.length, lhalf=(L.end==='half');
         if(!glassOnly){
-          add(pre+'posts ('+nSeg+')', nSeg+'', ((nSeg-(lhalf?1:0))+(lhalf?0.6:0))*pick(RATE.newel,lf));
-          add(pre+'caps ('+nSeg+')', nSeg+'', nSeg*pick(RATE.cap[state.cap],lf));
+          add(pre+'posts ('+nSeg+')', nSeg+'', ((nSeg-(lhalf?1:0))+(lhalf?0.6:0))*pick(RATE.newel,lf), newelBOM(lf,nSeg));
+          add(pre+'caps ('+nSeg+')', nSeg+'', nSeg*pick(RATE.cap[state.cap],lf), capBOM(state.cap,lf,nSeg));
         }
       });
     }
@@ -1557,13 +1606,33 @@
   // cart + quote overlay
   var overlay=document.getElementById('overlay');
   function showStage(id){ ['cart-stage','form-stage','done-stage'].forEach(function(s){ var e=document.getElementById(s); if(e) e.hidden=(s!==id); }); overlay.hidden=false; }
-  // Add to cart (demo: in Shopify this hands the price + spec to the basket)
-  document.getElementById('btn-quote').addEventListener('click',function(){
+  // Add to cart: embedded in Shopify (catalogue received) -> add real variants to the basket; standalone -> preview sheet
+  function previewCart(){
     document.getElementById('cart-price').textContent=document.getElementById('price-big').textContent;
     document.getElementById('cart-mini').textContent=document.getElementById('foot-spec').textContent;
     document.getElementById('cart-spec').textContent=specText();
     showStage('cart-stage');
+  }
+  document.getElementById('btn-quote').addEventListener('click',function(){
+    var btn=this;
+    if(CATALOG){
+      var c=cartItems();
+      if(!c.items.length){ previewCart(); return; }
+      if(c.missing.length){ btn.textContent='Some items unavailable'; setTimeout(function(){btn.textContent='Add to cart';},3000); return; }
+      btn.textContent='Adding to basket...';
+      try{ window.parent.postMessage({type:'SC_ADD_TO_CART', items:c.items},'*'); }catch(e){}
+      setTimeout(function(){ btn.textContent='Add to cart'; },8000);
+      return;
+    }
+    previewCart();
   });
+  // Bridge: receive the live Shopify catalogue from the host page; surface add errors
+  window.addEventListener('message',function(e){
+    var d=e.data||{}; if(!d||!d.type) return;
+    if(d.type==='SC_CATALOG' && d.products){ CATALOG={}; for(var h in d.products){ var pr=d.products[h]; CATALOG[h]=(pr&&pr.variants)?pr.variants:pr; } if(typeof refresh==='function') refresh(); }
+    else if(d.type==='SC_ADD_ERROR'){ var b=document.getElementById('btn-quote'); if(b){ b.textContent='Could not add, please retry'; setTimeout(function(){b.textContent='Add to cart';},4000); } }
+  });
+  try{ if(window.parent && window.parent!==window){ window.parent.postMessage({type:'SC_READY'},'*'); } }catch(e){}
   document.getElementById('btn-cart-close').addEventListener('click',function(){overlay.hidden=true;});
   document.getElementById('btn-checkout').addEventListener('click',function(){overlay.hidden=true;});
   // Email this quote
