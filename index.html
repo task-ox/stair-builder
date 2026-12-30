@@ -237,9 +237,9 @@
               <label for="sel-order">What are you ordering?</label>
               <select id="sel-order">
                 <!-- Flight-selling options hidden for the parts-only launch. Un-comment to offer full flights again. --><!-- <option value="both">Flight &amp; Parts</option> -->
-                <option value="parts">Parts Only</option>
+                <option value="parts">Full pack</option>
                 <!-- <option value="flight">Flight Only</option> -->
-                <option value="glass">Glass Only</option>
+                <option value="glass">Glass / spindles only</option>
               </select>
               <div class="hint" id="order-hint">Just the balustrade and parts, with no new flight (the flight still shows for context).</div>
             </div>
@@ -1255,7 +1255,7 @@
       'Risers / treads: '+d.risers+' / '+d.goingTreads,
       'Rise / going:    '+Math.round(d.rise)+' mm / '+d.G+' mm',
       'Pitch:           '+d.pitch.toFixed(1)+'°',
-      'Order:           '+(state.order==='flight'?'Flight only':state.order==='parts'?'Parts only':state.order==='glass'?'Glass only':'Flight & parts'),
+      'Order:           '+(state.order==='flight'?'Flight only':state.order==='parts'?'Full pack':state.order==='glass'?'Glass / spindles only':'Flight & parts'),
       'Flight timber:   '+FINISH[state.finish].label,
       'Steps & risers:  '+FINISH[state.stepsFinish].label,
       'Risers:          '+(state.risers==='yes'?'Closed':'Open'),
@@ -1379,11 +1379,10 @@
     if(secN) secN.hidden=flightOnly;
     // Glass Only: force glass infill, hide the spindle-type picker
     var glassOnly=(state.order==='glass');
-    if(glassOnly && state.spindleType!=='glass'){ state.spindleType='glass'; var stg=document.getElementById('sel-sptype'); if(stg) stg.value='glass'; }
-    var fsptype=document.getElementById('field-sptype'); if(fsptype) fsptype.hidden=glassOnly;
+    // Glass / spindles only no longer forces glass; the shopper chooses glass or spindles
+    var fsptype=document.getElementById('field-sptype'); if(fsptype) fsptype.hidden=false;
     // Glass balustrade is made only in the oak and black ranges (contemporary rails); not pine or primed.
-    var glassAllowed=(state.railFinish==='oak'||state.railFinish==='oaklac'||state.railFinish==='black');
-    if(!glassAllowed && glassOnly){ state.railFinish='oak'; setSegValue('seg-railfinish','oak'); glassAllowed=true; }
+    var glassAllowed=glassOnly||(state.railFinish==='oak'||state.railFinish==='oaklac'||state.railFinish==='black');
     if(!glassAllowed && state.spindleType==='glass'){ state.spindleType='wooden'; var sst=document.getElementById('sel-sptype'); if(sst) sst.value='wooden'; if(typeof populateSpStyles==='function') populateSpStyles(); }
     var gOpt=document.querySelector('#sel-sptype option[value="glass"]'); if(gOpt) gOpt.disabled=!glassAllowed;
     // Parts Only / Glass Only: no new flight, so hide the flight-build options (top fit, timber, steps & risers, closed risers)
@@ -1507,18 +1506,13 @@
   (function(){
     var sel=document.getElementById('sel-order'); if(!sel) return;
     var hints={both:'The whole staircase: the flight plus the balustrade and parts.',
-               parts:'Just the balustrade and parts, with no new flight (the flight still shows for context).',
+               parts:'The full balustrade pack: rails, spindles, newel posts and caps, with no new flight.',
                flight:'Just the staircase flight: strings, treads and risers, with no balustrade.',
-               glass:'Just the glass panels, priced on their own. Set the stair dimensions so the panes are cut to the right rake; the rails are shown for fitting only.'};
+               glass:'Infill only: just the glass panels, or just the spindles, with no rails, posts or caps.'};
     sel.value=state.order;
     sel.addEventListener('change',function(){
       state.order=sel.value;
       state.includeFlight=(state.order==='parts'||state.order==='glass')?'no':'yes';
-      if(state.order==='glass'){                       // Glass Only: force glass infill
-        state.spindleType='glass';
-        var st=document.getElementById('sel-sptype'); if(st) st.value='glass';
-        populateSpStyles(); updateSpThumb();
-      }
       var h=document.getElementById('order-hint'); if(h) h.textContent=hints[state.order]||'';
       updateControlStates(); refresh();
     });
