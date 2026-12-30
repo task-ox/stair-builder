@@ -1382,9 +1382,9 @@
     // Glass / spindles only no longer forces glass; the shopper chooses glass or spindles
     var fsptype=document.getElementById('field-sptype'); if(fsptype) fsptype.hidden=false;
     // Glass balustrade is made only in the oak and black ranges (contemporary rails); not pine or primed.
-    var glassAllowed=glassOnly||(state.railFinish==='oak'||state.railFinish==='oaklac'||state.railFinish==='black');
-    if(!glassAllowed && state.spindleType==='glass'){ state.spindleType='wooden'; var sst=document.getElementById('sel-sptype'); if(sst) sst.value='wooden'; if(typeof populateSpStyles==='function') populateSpStyles(); }
-    var gOpt=document.querySelector('#sel-sptype option[value="glass"]'); if(gOpt) gOpt.disabled=!glassAllowed;
+    // Glass is always selectable; choosing glass with a pine/primed rail (which has no glass groove) moves the rail to oak
+    if(state.spindleType==='glass' && !glassOnly && (state.railFinish==='pine'||state.railFinish==='primed')){ state.railFinish='oak'; setSegValue('seg-railfinish','oak'); }
+    var gOpt=document.querySelector('#sel-sptype option[value="glass"]'); if(gOpt) gOpt.disabled=false;
     // Parts Only / Glass Only: no new flight, so hide the flight-build options (top fit, timber, steps & risers, closed risers)
     var parts=(state.order==='parts');
     ['field-fit','field-finish','field-steps','field-risers'].forEach(function(id){var el=document.getElementById(id); if(el) el.hidden=(parts||glassOnly);});
