@@ -618,13 +618,13 @@
 
   // ---------- procedural wood textures (external images are blocked, so draw them) ----------
   var TEXOPTS={
-    pine:  {base:'#e0bd8c',dark:'122,82,40',light:'245,224,186',knot:'96,58,26',fibres:300,strong:9, contrast:0.10,wave:1.4,amp:7, knots:6,bands:12,noise:9, rough:0.84},
-    oak:   {base:'#cbb485',dark:'108,84,50',light:'233,218,188',knot:'102,78,46',fibres:420,strong:16,contrast:0.11,wave:1.0,amp:11,knots:1,bands:14,noise:8, rough:0.82},
-    oaklac:{base:'#d2b17a',dark:'112,86,50',light:'238,222,190',knot:'104,78,46',fibres:420,strong:16,contrast:0.12,wave:1.0,amp:11,knots:1,bands:14,noise:8, rough:0.48},
-    primed:{base:'#ece7dd',dark:'190,182,168',light:'255,255,252',knot:'178,170,156',fibres:150,strong:6, contrast:0.06,wave:1.2,amp:5, knots:0,bands:8, noise:6, rough:0.72},
-    black: {base:'#28282d',dark:'6,6,10',light:'104,102,112',knot:'22,22,28',fibres:280,strong:22,contrast:0.17,wave:1.3,amp:7, knots:0,bands:12,noise:9, rough:0.6}
+    pine:  {base:'#e0bd8c',dark:'122,82,40',light:'245,224,186',knot:'96,58,26',fibres:300,strong:9, contrast:0.10,wave:1.4,amp:7, knots:6,bands:12,noise:4, rough:0.84},
+    oak:   {base:'#cbb485',dark:'108,84,50',light:'233,218,188',knot:'102,78,46',fibres:420,strong:16,contrast:0.11,wave:1.0,amp:11,knots:1,bands:14,noise:4, rough:0.82},
+    oaklac:{base:'#d2b17a',dark:'112,86,50',light:'238,222,190',knot:'104,78,46',fibres:420,strong:16,contrast:0.12,wave:1.0,amp:11,knots:1,bands:14,noise:4, rough:0.48},
+    primed:{base:'#ece7dd',dark:'190,182,168',light:'255,255,252',knot:'178,170,156',fibres:150,strong:6, contrast:0.06,wave:1.2,amp:5, knots:0,bands:8, noise:3, rough:0.72},
+    black: {base:'#28282d',dark:'6,6,10',light:'104,102,112',knot:'22,22,28',fibres:280,strong:22,contrast:0.17,wave:1.3,amp:7, knots:0,bands:12,noise:5, rough:0.6}
   };
-  var TEXCACHE={},MATCACHE={};
+  var TEXCACHE={},MATCACHE={},TREADCACHE={};
   function woodTexture(o){
     var S=512, c=document.createElement('canvas'); c.width=c.height=S; var x=c.getContext('2d');
     x.fillStyle=o.base; x.fillRect(0,0,S,S);
@@ -668,9 +668,20 @@
       var o=TEXOPTS[key]||TEXOPTS.pine;
       if(!TEXCACHE[key]) TEXCACHE[key]=woodTexture(o);
       var tx=TEXCACHE[key];
-      MATCACHE[key]=new TH.MeshStandardMaterial({map:tx, bumpMap:tx, bumpScale:0.012, color:0xffffff, roughness:o.rough, metalness:0.0});
+      MATCACHE[key]=new TH.MeshStandardMaterial({map:tx, bumpMap:tx, bumpScale:0.006, color:0xffffff, roughness:o.rough, metalness:0.0});
     }
     return MATCACHE[key];
+  }
+  function treadMat(key){
+    if(!TREADCACHE[key]){
+      var o=TEXOPTS[key]||TEXOPTS.pine;
+      if(!TEXCACHE[key]) TEXCACHE[key]=woodTexture(o);
+      var tx=TEXCACHE[key].clone(); tx.needsUpdate=true;
+      tx.wrapS=tx.wrapT=TH.RepeatWrapping; tx.center.set(0.5,0.5); tx.rotation=Math.PI/2; tx.repeat.set(1.6,0.7);
+      tx.encoding=TH.sRGBEncoding; tx.anisotropy=8;
+      TREADCACHE[key]=new TH.MeshStandardMaterial({map:tx, color:0xffffff, roughness:Math.max(0.4,o.rough*0.85), metalness:0.0});
+    }
+    return TREADCACHE[key];
   }
 
   function compute(){
@@ -692,7 +703,8 @@
     while(stair.children.length){ var c=stair.children.pop(); if(c.geometry)c.geometry.dispose(); stair.remove(c); }
     var d=compute();
     var wood=finishMat(state.finish);           // flight strings
-    var stepsWood=finishMat(state.stepsFinish); // treads & risers
+    var stepsWood=finishMat(state.stepsFinish); // risers
+    var stepsTread=treadMat(state.stepsFinish); // tread tops (cleaner grain along the tread)
     var railWood=finishMat(state.railFinish);
     var spWood=finishMat(state.spindleFinish);
     var metalMat=new TH.MeshStandardMaterial({color:0x2c2c30,roughness:0.4,metalness:0.85});
@@ -723,13 +735,13 @@
         // top step: a short nosing ending flush with the newel on a rail side
         var lX=hasNewel(-1)?-(W/2-45):-(treadW/2);
         var rX=hasNewel(1)?(W/2-45):(treadW/2);
-        var tl=box(M(rX-lX),M(treadT),M(dep),stepsWood);
+        var tl=box(M(rX-lX),M(treadT),M(dep),stepsTread);
         tl.position.set(M((lX+rX)/2), topY, zc); stair.add(tl);
       } else {
         // cut side: the tread end sits flush with the outer face of the string; the other side stays housed in the string
         var halfL = isCutSide(-1) ? (W/2) : (treadW/2);
         var halfR = isCutSide(1)  ? (W/2) : (treadW/2);
-        var t=box(M(halfL+halfR),M(treadT),M(dep),stepsWood);
+        var t=box(M(halfL+halfR),M(treadT),M(dep),stepsTread);
         t.position.set(M((halfR-halfL)/2), topY, zc); stair.add(t);
       }
       if(state.risers==='yes'){
