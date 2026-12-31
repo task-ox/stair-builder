@@ -905,7 +905,7 @@
         var clmpMat=(state.clampFinish==='black')?clampBlackMat:chromeMat;
         var gGap=GLASS.gap, gMax=GLASS.maxPane, nFace=45; // 50mm gaps off each newel face; SC caps the horizontal pane width at GLASS.maxPane
         var gz0=nFace+gGap, gz1=run-nFace-gGap, gSpan=gz1-gz0;
-        var nP=Math.max(1,Math.ceil(gSpan/gMax));
+        var nP=Math.max(1,Math.ceil(gSpan/(gMax*Math.cos(pAng))));  // cap by sloped pane length (SC caps the glass along the rake at maxPane)
         var panZ=(gSpan-(nP-1)*gGap)/nP;
         for(var gpi=0;gpi<nP;gpi++){
           var zA=gz0+gpi*(panZ+gGap), zB=zA+panZ;
@@ -1130,7 +1130,7 @@
       if(state.spindleType==='glass'){
         // SC method: panes capped at GLASS.maxPane horizontal, 50mm gap at every join and both ends; raked glass priced on the taller bounding height, x1.25
         var gSpan=Math.max(0, d.run-90-2*GLASS.gap);               // 50mm off each newel face (newel 90mm) at both ends
-        var gnP=Math.max(1,Math.ceil(gSpan/GLASS.maxPane));
+        var gnP=Math.max(1,Math.ceil(gSpan/(GLASS.maxPane*Math.cos(d.pitch*Math.PI/180))));  // cap by sloped pane length
         var paneWf=gSpan>0?(gSpan-(gnP-1)*GLASS.gap)/gnP:0;        // horizontal width of one pane
         var gFlatH=(state.glassFix==='embedded')?862:802;
         var gBoundH=gFlatH+paneWf*Math.tan(d.pitch*Math.PI/180);  // taller bounding height of the rake-cut pane
