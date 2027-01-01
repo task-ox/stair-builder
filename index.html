@@ -192,7 +192,7 @@
       </div>
     </div>
     <div class="top-actions">
-      <button class="view-btn" id="btn-restart" title="Reset all options to the start">Start again</button>
+      <button class="view-btn" id="btn-inspire" title="Try a ready-made design">Inspire Me</button>
       <div class="vat-toggle" role="group" aria-label="VAT display">
         <button id="vat-ex" aria-pressed="false">EX VAT</button>
         <button id="vat-inc" aria-pressed="true">INC VAT</button>
@@ -254,18 +254,18 @@
             <div class="field" id="field-finish">
               <label>Flight timber</label>
               <div class="seg" id="seg-finish" role="group" aria-label="Flight timber">
-                <button data-v="pine" aria-pressed="true">Pine</button>
+                <button data-v="primed" aria-pressed="true">White&nbsp;Primed</button>
                 <button data-v="oak" aria-pressed="false">Oak</button>
               </div>
-              <div class="hint">The staircase strings. New flights come in pine or oak.</div>
+              <div class="hint">The staircase strings. New flights come in White Primed or Oak.</div>
             </div>
             <div class="field" id="field-steps">
               <label>Steps &amp; risers</label>
               <div class="seg" id="seg-steps" role="group" aria-label="Steps and risers finish">
-                <button data-v="pine" aria-pressed="true">Pine</button>
+                <button data-v="primed" aria-pressed="true">White&nbsp;Primed</button>
                 <button data-v="oak" aria-pressed="false">Oak</button>
               </div>
-              <div class="hint">A pine flight has pine steps. An oak flight can have oak or pine steps.</div>
+              <div class="hint">The treads and risers: White Primed or Oak.</div>
             </div>
             <div class="field" id="field-risers">
               <label>Closed risers</label>
@@ -316,7 +316,6 @@
             <div class="field">
               <label>Handrail &amp; newel finish</label>
               <div class="seg" id="seg-railfinish" role="group" aria-label="Handrail and newel finish">
-                <button data-v="pine" aria-pressed="true">Pine</button>
                 <button data-v="oak" aria-pressed="false">Oak&nbsp;Unf.</button>
                 <button data-v="oaklac" aria-pressed="false">Oak&nbsp;Lacq.</button>
                 <button data-v="primed" aria-pressed="false">White&nbsp;Primed</button>
@@ -345,7 +344,6 @@
             <div class="field" id="field-spfinish">
               <label>Spindle finish</label>
               <div class="seg" id="seg-spfinish" role="group" aria-label="Spindle finish">
-                <button data-v="pine" aria-pressed="true">Pine</button>
                 <button data-v="oak" aria-pressed="false">Oak&nbsp;Unf.</button>
                 <button data-v="oaklac" aria-pressed="false">Oak&nbsp;Lacq.</button>
                 <button data-v="primed" aria-pressed="false">White&nbsp;Primed</button>
@@ -517,7 +515,7 @@
   var TH=window.THREE;
 
   // ---------- state ----------
-  var state={height:2600,width:900,going:245,steps:12,order:'parts',fit:'standard',glassFix:'clamped',glassThick:'8mm',clampFinish:'chrome',glassDims:'on',finish:'pine',stepsFinish:'pine',railFinish:'pine',spindleFinish:'pine',includeFlight:'no',cladding:'none',claddingFinish:'oak',claddingWidth:'300',risers:'yes',rail:'left',spindleType:'wooden',spindleStyle:'square',spindleStyle2:'none',cap:'pyramid',
+  var state={height:2600,width:900,going:245,steps:12,order:'parts',fit:'standard',glassFix:'clamped',glassThick:'8mm',clampFinish:'chrome',glassDims:'on',finish:'primed',stepsFinish:'primed',railFinish:'primed',spindleFinish:'primed',includeFlight:'no',cladding:'none',claddingFinish:'oak',claddingWidth:'300',risers:'yes',rail:'left',spindleType:'wooden',spindleStyle:'square',spindleStyle2:'none',cap:'pyramid',
     landing:{on:false, list:[{side:'left', segments:[{dir:'away',len:1000}], end:'full'}]}};
   var DEFAULTS=JSON.parse(JSON.stringify(state));
   var vatInc=true;
@@ -1464,6 +1462,7 @@
     renderLandings();
   })();
   seg('seg-spfinish','spindleFinish'); seg('seg-railfinish','railFinish'); seg('seg-glassfix','glassFix'); seg('seg-glassthick','glassThick'); seg('seg-clampfin','clampFinish'); seg('seg-glassdims','glassDims');
+  [['seg-fit','fit'],['seg-finish','finish'],['seg-steps','stepsFinish'],['seg-risers','risers'],['seg-rail','rail'],['seg-railfinish','railFinish'],['seg-spfinish','spindleFinish'],['seg-cap','cap'],['seg-glassfix','glassFix'],['seg-glassthick','glassThick'],['seg-clampfin','clampFinish'],['seg-glassdims','glassDims']].forEach(function(a){ var g=document.getElementById(a[0]); if(g) setSegValue(a[0],state[a[1]]); });
 
   // Spindle type + style dropdowns (style options depend on type)
   function updateSpThumb(){
@@ -1591,8 +1590,24 @@
     setCanvasBg();
   });
   try{ window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',setCanvasBg); }catch(e){}
-  var btnRestart=document.getElementById('btn-restart');
-  if(btnRestart) btnRestart.addEventListener('click',function(){ try{sessionStorage.setItem('sc_reset','1');}catch(e){} location.reload(); });
+  // Inspire Me: cycle through a few ready-made designs
+  var PRESETS=[
+    {name:'Black + black cladding', s:{order:'parts',includeFlight:'no',railFinish:'black',spindleFinish:'black',spindleType:'wooden',spindleStyle:'square',spindleStyle2:'none',cap:'flat',cladding:'outer',claddingFinish:'black',claddingWidth:'300'}},
+    {name:'Black + glass', s:{order:'parts',includeFlight:'no',railFinish:'black',spindleType:'glass',glassFix:'clamped',glassThick:'8mm',clampFinish:'black',cladding:'none'}},
+    {name:'White Primed + metal mix', s:{order:'parts',includeFlight:'no',railFinish:'primed',spindleFinish:'primed',spindleType:'metal',spindleStyle:'wavy',spindleStyle2:'bishop',cladding:'none'}},
+    {name:'Oak + glass', s:{order:'parts',includeFlight:'no',railFinish:'oak',spindleType:'glass',glassFix:'clamped',glassThick:'10mm',clampFinish:'chrome',cladding:'none'}}
+  ];
+  var presetIdx=-1;
+  function applyPreset(){
+    presetIdx=(presetIdx+1)%PRESETS.length; var p=PRESETS[presetIdx];
+    Object.assign(state, JSON.parse(JSON.stringify(p.s)));
+    [['seg-finish','finish'],['seg-steps','stepsFinish'],['seg-rail','rail'],['seg-railfinish','railFinish'],['seg-spfinish','spindleFinish'],['seg-cap','cap'],['seg-glassfix','glassFix'],['seg-glassthick','glassThick'],['seg-clampfin','clampFinish'],['seg-glassdims','glassDims']].forEach(function(a){ var g=document.getElementById(a[0]); if(g) setSegValue(a[0],state[a[1]]); });
+    var sm={'sel-order':'order','sel-sptype':'spindleType','sel-cladding':'cladding','sel-cladfinish':'claddingFinish','sel-cladwidth':'claddingWidth'};
+    Object.keys(sm).forEach(function(id){ var el=document.getElementById(id); if(el) el.value=state[sm[id]]; });
+    updateControlStates(); populateSpStyles(); renderLandings(); refresh();
+    var b=document.getElementById('btn-inspire'); if(b){ b.textContent=p.name; clearTimeout(applyPreset._t); applyPreset._t=setTimeout(function(){ b.textContent='Inspire Me'; },2200); }
+  }
+  var biBtn=document.getElementById('btn-inspire'); if(biBtn) biBtn.addEventListener('click',applyPreset);
 
   // orbit interaction
   var dragging=false,lx=0,ly=0,velTheta=0,velPhi=0;
