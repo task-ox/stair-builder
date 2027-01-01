@@ -102,6 +102,9 @@
   #canvas-host{width:100%;height:clamp(420px,72vh,900px)}
   canvas{display:block;width:100%;height:100%;touch-action:none}
   .stage-bar{position:absolute;top:10px;left:10px;display:flex;gap:6px}
+  .inspire-btn{position:absolute;top:50px;left:10px;z-index:6;background:var(--accent);color:var(--accent-ink);border:none;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+  .inspire-btn:hover{filter:brightness(1.07)}
+  .inspire-btn svg{width:14px;height:14px}
   .view-btn{border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(4px);color:var(--ink);border-radius:8px;padding:7px 11px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px}
   .view-btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
   .wrap:fullscreen{max-width:none;width:100%;height:100%;overflow:auto;background:var(--bg);padding-top:12px;padding-bottom:12px}
@@ -192,7 +195,6 @@
       </div>
     </div>
     <div class="top-actions">
-      <button class="view-btn" id="btn-inspire" title="Try a ready-made design">Inspire Me</button>
       <div class="vat-toggle" role="group" aria-label="VAT display">
         <button id="vat-ex" aria-pressed="false">EX VAT</button>
         <button id="vat-inc" aria-pressed="true">INC VAT</button>
@@ -254,18 +256,18 @@
             <div class="field" id="field-finish">
               <label>Flight timber</label>
               <div class="seg" id="seg-finish" role="group" aria-label="Flight timber">
-                <button data-v="primed" aria-pressed="true">White&nbsp;Primed</button>
+                <button data-v="pine" aria-pressed="true">Pine</button>
                 <button data-v="oak" aria-pressed="false">Oak</button>
               </div>
-              <div class="hint">The staircase strings. New flights come in White Primed or Oak.</div>
+              <div class="hint">The staircase strings. New flights come in pine or oak.</div>
             </div>
             <div class="field" id="field-steps">
               <label>Steps &amp; risers</label>
               <div class="seg" id="seg-steps" role="group" aria-label="Steps and risers finish">
-                <button data-v="primed" aria-pressed="true">White&nbsp;Primed</button>
+                <button data-v="pine" aria-pressed="true">Pine</button>
                 <button data-v="oak" aria-pressed="false">Oak</button>
               </div>
-              <div class="hint">The treads and risers: White Primed or Oak.</div>
+              <div class="hint">A pine flight has pine steps. An oak flight can have oak or pine steps.</div>
             </div>
             <div class="field" id="field-risers">
               <label>Closed risers</label>
@@ -429,6 +431,7 @@
           <button class="view-btn" id="view-labels" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 11 3.83A2 2 0 0 0 9.59 3H4a1 1 0 0 0-1 1v5.59a2 2 0 0 0 .59 1.41l9.59 9.59a2 2 0 0 0 2.82 0l4.59-4.59a2 2 0 0 0 0-2.82Z"/><path d="M7 7h.01"/></svg> Labels</button>
           <button class="view-btn" id="view-full"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg> Full screen</button>
         </div>
+        <button class="inspire-btn" id="btn-inspire" title="Try a ready-made design"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.7 4.8 4.8 1.7-4.8 1.7L12 15l-1.7-4.8L5.5 8.5l4.8-1.7z"/></svg> <span id="inspire-label">Inspire Me</span></button>
         <div class="grab-note" id="grab-note">Drag to rotate · scroll to zoom</div>
         <div class="regs" id="regs"></div>
         <div class="dims" id="dims"></div>
@@ -515,7 +518,7 @@
   var TH=window.THREE;
 
   // ---------- state ----------
-  var state={height:2600,width:900,going:245,steps:12,order:'parts',fit:'standard',glassFix:'clamped',glassThick:'8mm',clampFinish:'chrome',glassDims:'on',finish:'primed',stepsFinish:'primed',railFinish:'primed',spindleFinish:'primed',includeFlight:'no',cladding:'none',claddingFinish:'oak',claddingWidth:'300',risers:'yes',rail:'left',spindleType:'wooden',spindleStyle:'square',spindleStyle2:'none',cap:'pyramid',
+  var state={height:2600,width:900,going:245,steps:12,order:'parts',fit:'standard',glassFix:'clamped',glassThick:'8mm',clampFinish:'chrome',glassDims:'on',finish:'pine',stepsFinish:'pine',railFinish:'primed',spindleFinish:'primed',includeFlight:'no',cladding:'none',claddingFinish:'oak',claddingWidth:'300',risers:'yes',rail:'left',spindleType:'wooden',spindleStyle:'square',spindleStyle2:'none',cap:'pyramid',
     landing:{on:false, list:[{side:'left', segments:[{dir:'away',len:1000}], end:'full'}]}};
   var DEFAULTS=JSON.parse(JSON.stringify(state));
   var vatInc=true;
@@ -1605,7 +1608,7 @@
     var sm={'sel-order':'order','sel-sptype':'spindleType','sel-cladding':'cladding','sel-cladfinish':'claddingFinish','sel-cladwidth':'claddingWidth'};
     Object.keys(sm).forEach(function(id){ var el=document.getElementById(id); if(el) el.value=state[sm[id]]; });
     updateControlStates(); populateSpStyles(); renderLandings(); refresh();
-    var b=document.getElementById('btn-inspire'); if(b){ b.textContent=p.name; clearTimeout(applyPreset._t); applyPreset._t=setTimeout(function(){ b.textContent='Inspire Me'; },2200); }
+    var b=document.getElementById('inspire-label'); if(b){ b.textContent=p.name; clearTimeout(applyPreset._t); applyPreset._t=setTimeout(function(){ b.textContent='Inspire Me'; },2200); }
   }
   var biBtn=document.getElementById('btn-inspire'); if(biBtn) biBtn.addEventListener('click',applyPreset);
 
