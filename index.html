@@ -1137,8 +1137,8 @@
     if(d.railSides>0){
       var stk=stockLen(d.rakeLen/1000), nLen=(d.railSides>1?' (2 lengths)':'');
       if(!glassOnly){
-        add('Handrail '+stk+'m'+nLen, '', stk*d.railSides*pick(RATE.handrailM,state.railFinish), railBOM('handrail',state.railFinish,stk,d.railSides));
-        add('Baserail '+stk+'m'+nLen, '', stk*d.railSides*pick(RATE.baserailM,state.railFinish), railBOM('baserail',state.railFinish,stk,d.railSides));
+        add('Handrail '+stk+'m'+nLen+' ('+FINISH[state.railFinish].label+')', '', stk*d.railSides*pick(RATE.handrailM,state.railFinish), railBOM('handrail',state.railFinish,stk,d.railSides));
+        add('Baserail '+stk+'m'+nLen+' ('+FINISH[state.railFinish].label+')', '', stk*d.railSides*pick(RATE.baserailM,state.railFinish), railBOM('baserail',state.railFinish,stk,d.railSides));
       }
       if(state.spindleType==='glass'){
         // SC method: panes capped at GLASS.maxPane horizontal, 50mm gap at every join and both ends; raked glass priced on the taller bounding height, x1.25
@@ -1168,8 +1168,8 @@
         }
       }
       if(!glassOnly){
-        add('Newel posts', d.newels+'', d.newels*pick(RATE.newel,state.railFinish), newelBOM(state.railFinish,d.newels));
-        add('Newel caps ('+CAP[state.cap]+')', d.newels+'', d.newels*pick(RATE.cap[state.cap],state.railFinish), capBOM(state.cap,state.railFinish,d.newels));
+        add('Newel posts ('+FINISH[state.railFinish].label+')', d.newels+'', d.newels*pick(RATE.newel,state.railFinish), newelBOM(state.railFinish,d.newels));
+        add('Newel caps ('+CAP[state.cap]+', '+FINISH[state.railFinish].label+')', d.newels+'', d.newels*pick(RATE.cap[state.cap],state.railFinish), capBOM(state.cap,state.railFinish,d.newels));
       }
     }
     if(!glassOnly && state.cladding && state.cladding!=='none'){
@@ -1185,8 +1185,8 @@
         L.segments.forEach(function(s){ var len=Math.max(0,s.len||0); lTot+=len; lSp+=Math.max(1,Math.round(len/110)-1); var lav=Math.max(0,len-190), lnp=lav>0?Math.ceil(lav/GLASS.maxPane):0, lgw=Math.max(0,lav-(lnp>0?(lnp-1)*GLASS.gap:0)); lga+=(lgw/1000)*((state.glassFix==='embedded'?862:802)/1000); lnpTot+=lnp; });
         var lm=lTot/1000;
         if(!glassOnly){
-          add(pre+'handrail ('+stockLen(lm).toFixed(1)+'m)', '', lm*pick(RATE.handrailM,lf), railBOM('handrail',lf,stockLen(lm),1));
-          add(pre+'baserail ('+stockLen(lm).toFixed(1)+'m)', '', lm*pick(RATE.baserailM,lf), railBOM('baserail',lf,stockLen(lm),1));
+          add(pre+'handrail ('+stockLen(lm).toFixed(1)+'m, '+FINISH[lf].label+')', '', lm*pick(RATE.handrailM,lf), railBOM('handrail',lf,stockLen(lm),1));
+          add(pre+'baserail ('+stockLen(lm).toFixed(1)+'m, '+FINISH[lf].label+')', '', lm*pick(RATE.baserailM,lf), railBOM('baserail',lf,stockLen(lm),1));
         }
         if(state.spindleType==='glass'){
           add(pre+'glass ('+lga.toFixed(2)+' m², '+state.glassThick+')', '', lga*((state.glassThick==='10mm')?RATE.glassM10:RATE.glassM8), glassBOM(lga,1,{Thickness:state.glassThick, Fixing:state.glassFix, 'Pane area':lga.toFixed(2)+' m2', Location:'landing'}));
@@ -1196,12 +1196,12 @@
           if(state.spindleType==='wooden'){ lspU=pick((RATE.spindle.wooden[state.spindleStyle]||RATE.spindle.wooden.square), state.spindleFinish); }
           else { var mtl=RATE.spindle.metal, lu1=mtl[state.spindleStyle]||6.5;
             if(state.spindleStyle2 && state.spindleStyle2!=='none'){ var lu2=mtl[state.spindleStyle2]||6.5; lspU=(lu1+lu2)/2; } else { lspU=lu1; } }
-          add(pre+'spindles ('+lSp+')', lSp+'', lSp*lspU, (state.spindleType==='wooden'?woodSpBOM(state.spindleStyle,state.spindleFinish,lSp):metalBOM(state.spindleStyle,lSp)));
+          add(pre+'spindles ('+lSp+(state.spindleType==='wooden'?', '+FINISH[state.spindleFinish].label:'')+')', lSp+'', lSp*lspU, (state.spindleType==='wooden'?woodSpBOM(state.spindleStyle,state.spindleFinish,lSp):metalBOM(state.spindleStyle,lSp)));
         }
         var nSeg=L.segments.length, lhalf=(L.end==='half');
         if(!glassOnly){
-          add(pre+'posts ('+nSeg+')', nSeg+'', ((nSeg-(lhalf?1:0))+(lhalf?0.6:0))*pick(RATE.newel,lf), newelBOM(lf,nSeg));
-          add(pre+'caps ('+nSeg+')', nSeg+'', nSeg*pick(RATE.cap[state.cap],lf), capBOM(state.cap,lf,nSeg));
+          add(pre+'posts ('+nSeg+', '+FINISH[lf].label+')', nSeg+'', ((nSeg-(lhalf?1:0))+(lhalf?0.6:0))*pick(RATE.newel,lf), newelBOM(lf,nSeg));
+          add(pre+'caps ('+nSeg+', '+FINISH[lf].label+')', nSeg+'', nSeg*pick(RATE.cap[state.cap],lf), capBOM(state.cap,lf,nSeg));
         }
       });
     }
