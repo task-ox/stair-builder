@@ -1213,7 +1213,7 @@
   }
 
   // ---------- render UI ----------
-  var fmt=function(n){return '£'+Math.round(n).toLocaleString('en-GB');};
+  var fmt=function(n){return '£'+n.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});};
 
   function renderPrice(){
     var p=priceParts(), net=p.net, gross=net*1.2, show=vatInc?gross:net;
@@ -1259,27 +1259,41 @@
 
   function specText(){
     var d=compute(), p=priceParts(), gross=p.net*1.2;
+    var flightInc=(state.includeFlight==='yes');
+    var infillOnly=(state.order==='glass');
+    var hasFrame=(d.railSides>0 && !infillOnly);
+    var bal;
+    if(!d.railSides){ bal='None'; }
+    else if(state.spindleType==='glass'){ bal=state.rail+' · Glass panels ('+state.glassThick+', '+state.glassFix+(state.glassFix==='clamped'?', '+(state.clampFinish==='black'?'Black Nickel':'Brushed Nickel')+' clamps':'')+')'; }
+    else if(state.spindleType==='metal' && state.spindleStyle2 && state.spindleStyle2!=='none'){ bal=state.rail+' · '+styleLabelFor('metal',state.spindleStyle)+'/'+styleLabelFor('metal',state.spindleStyle2)+' alternating metal spindles'; }
+    else if(state.spindleType==='metal'){ bal=state.rail+' · '+styleLabelFor('metal',state.spindleStyle)+' metal spindles'; }
+    else { bal=state.rail+' · '+spStyleLabel()+' spindles ('+FINISH[state.spindleFinish].label+')'; }
     var lines=[
       'STAIR CRAZY STAIRCASE SPECIFICATION',
       'Type:            Straight flight',
-      'Top fit:         '+(state.fit==='cut'?'Cut String Fit':'Standard Fit'),
+      'Order:           '+(state.order==='flight'?'Flight only':state.order==='parts'?'Full pack (balustrade, no new flight)':state.order==='glass'?'Glass / spindles only (infill)':'Flight & parts'),
       'Floor to floor:  '+d.H+' mm',
       'Width:           '+d.W+' mm',
       'Risers / treads: '+d.risers+' / '+d.goingTreads,
       'Rise / going:    '+Math.round(d.rise)+' mm / '+d.G+' mm',
-      'Pitch:           '+d.pitch.toFixed(1)+'°',
-      'Order:           '+(state.order==='flight'?'Flight only':state.order==='parts'?'Full pack':state.order==='glass'?'Glass / spindles only':'Flight & parts'),
-      'Flight timber:   '+FINISH[state.finish].label,
-      'Steps & risers:  '+FINISH[state.stepsFinish].label,
-      'Risers:          '+(state.risers==='yes'?'Closed':'Open'),
-      'Cladding:        '+(function(){var n={none:'None',outer:'Outer string',inner:'Inner face (open side)',wall:'Wall string',all:'All strings (3 pieces)'};return state.cladding==='none'?'None':(n[state.cladding]||state.cladding)+' · '+FINISH[state.claddingFinish].label;})(),
-      'Balustrade:      '+(d.railSides?(state.rail+' · '+(state.spindleType==='glass'?'Glass panels':(state.spindleType==='metal'&&state.spindleStyle2&&state.spindleStyle2!=='none'?styleLabelFor('metal',state.spindleStyle)+'/'+styleLabelFor('metal',state.spindleStyle2)+' alternating spindles':spStyleLabel()+' spindles'))):'None'),
-      'Handrail/baserail: '+(d.railSides?(stockLen(d.rakeLen/1000)+'m length'+(d.railSides>1?' x2':'')+' (rake '+Math.round(d.rakeLen)+'mm)'):'n/a'),
-      'Handrail/newels: '+(d.railSides?FINISH[state.railFinish].label:'n/a'),
-      'Spindle finish:  '+(!d.railSides?'n/a':state.spindleType==='wooden'?FINISH[state.spindleFinish].label:state.spindleType==='metal'?'Metal':'Glass'),
-      'Newel cap:       '+CAP[state.cap],
-      'Est. price:      '+fmt(gross)+' inc VAT ('+fmt(p.net)+' ex VAT)'
+      'Pitch:           '+d.pitch.toFixed(1)+'°'
     ];
+    if(flightInc){
+      lines.push('Top fit:         '+(state.fit==='cut'?'Cut String Fit':'Standard Fit'));
+      lines.push('Flight timber:   '+FINISH[state.finish].label);
+      lines.push('Steps & risers:  '+FINISH[state.stepsFinish].label);
+      lines.push('Risers:          '+(state.risers==='yes'?'Closed':'Open'));
+    } else {
+      lines.push('Flight:          Not included');
+    }
+    lines.push('Balustrade:      '+bal);
+    if(hasFrame){
+      lines.push('Handrail/baserail: '+stockLen(d.rakeLen/1000)+'m length'+(d.railSides>1?' x2':'')+' (rake '+Math.round(d.rakeLen)+'mm)');
+      lines.push('Handrail/newels: '+FINISH[state.railFinish].label);
+      lines.push('Newel cap:       '+CAP[state.cap]+' · '+FINISH[state.railFinish].label);
+    }
+    if(state.cladding!=='none'){ var cn={outer:'Outer string',inner:'Inner face (open side)',wall:'Wall string',all:'All strings (3 pieces)'}; lines.push('Cladding:        '+(cn[state.cladding]||state.cladding)+' · '+FINISH[state.claddingFinish].label+' · '+state.claddingWidth+'mm'); }
+    lines.push('Est. price:      '+fmt(gross)+' inc VAT ('+fmt(p.net)+' ex VAT)');
     return lines.join('\n');
   }
 
